@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ProVoice Studio — Neural TTS Workstation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-indigo-500/30">
+
+  <!-- Top Navigation -->
+  <header class="border-b border-slate-800/80 bg-slate-900/60 backdrop-blur-md sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center font-bold text-slate-950 shadow-lg shadow-indigo-500/20">
+          PV
+        </div>
+        <div>
+          <h1 class="font-semibold text-base tracking-tight">ProVoice Studio</h1>
+          <p class="text-xs text-slate-400">Neural Speech &amp; Subtitle Workstation</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="statusBadge" class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          ● Ready
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-6 py-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    
+    <!-- Left Column: Script Editor & Studio Player -->
+    <section class="lg:col-span-8 flex flex-col gap-6">
+
+      <!-- Script Card -->
+      <div class="glass-card rounded-2xl p-6 flex flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Script Editor</h2>
+            <span id="charCount" class="text-xs text-slate-400 bg-slate-800/80 px-2 py-0.5 rounded-md">0 chars · ~0s</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="templateSelect" class="bg-slate-900 border border-slate-700 text-xs rounded-lg px-3 py-1.5 text-slate-300 focus:outline-none focus:border-indigo-500">
+              <option value="">Load Template...</option>
+              <option value="briefing">Quarterly Briefing</option>
+              <option value="product">Product Launch</option>
+              <option value="training">Corporate Training</option>
+              <option value="welcome">Executive Welcome</option>
+            </select>
+            <button id="polishBtn" class="text-xs px-3 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 transition flex items-center gap-1.5">
+              <span>✨ AI Polish Script</span>
+            </button>
+          </div>
+        </div>
+
+        <textarea
+          id="scriptInput"
+          rows="8"
+          maxlength="15000"
+          placeholder="Type or paste your script here. Use commas for short breaths and periods for clean pauses..."
+          class="w-full bg-slate-950/70 border border-slate-800 rounded-xl p-4 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 resize-y leading-relaxed"
+        >Welcome to our quarterly product briefing. Today, we will review key performance milestones, outline our upcoming roadmap, and highlight the strategic priorities driving our next phase of growth.</textarea>
+
+        <div class="flex items-center justify-between pt-1">
+          <p id="errorBanner" class="text-xs text-rose-400 hidden"></p>
+          <button
+            id="generateBtn"
+            class="ml-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 hover:from-indigo-400 hover:to-cyan-400 text-slate-950 font-semibold text-sm shadow-lg shadow-indigo-500/25 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+          >
+            <span id="generateBtnText">Generate Studio Audio</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Waveform Player Card -->
+      <div id="playerCard" class="glass-card rounded-2xl p-6 flex flex-col gap-4 opacity-50 pointer-events-none transition-opacity">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Studio Monitor</h2>
+            <p id="currentTrackLabel" class="text-xs text-slate-400 mt-0.5">Generate audio to activate waveform playback</p>
+          </div>
+          <!-- Audio Processing Only -->
+          <div class="flex items-center gap-2">
+            <button id="eqToggleBtn" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              Clarity EQ: OFF
+            </button>
+          </div>
+        </div>
+
+        <!-- Scrubbable Waveform Canvas -->
+        <div class="relative bg-slate-950/80 border border-slate-800 rounded-xl p-3">
+          <canvas id="waveformCanvas" class="w-full h-24 cursor-pointer block"></canvas>
+        </div>
+
+        <!-- Playback Controls (Left) + Export Actions (Bottom-Right) -->
+        <div class="flex flex-wrap items-center justify-between gap-4 pt-1">
+          <div class="flex items-center gap-3">
+            <button id="playPauseBtn" class="w-10 h-10 rounded-full bg-indigo-500 hover:bg-indigo-400 text-slate-950 font-bold flex items-center justify-center transition">
+              ▶
+            </button>
+            <button id="stopBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 transition">
+              ■ Stop
+            </button>
+            <span id="timeDisplay" class="text-xs font-mono text-slate-400">00:00 / 00:00</span>
+          </div>
+
+          <!-- Export Group -->
+          <div class="flex items-center gap-2 ml-auto">
+            <a id="downloadSrtBtn" href="#" download class="text-xs px-3 py-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition font-medium">
+              SRT
+            </a>
+            <a id="downloadMp3Btn" href="#" download class="text-xs px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold shadow-md shadow-emerald-500/20 transition">
+              Download MP3
+            </a>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Right Column: Voice Controls & Session Takes -->
+    <aside class="lg:col-span-4 flex flex-col gap-6">
+
+      <!-- Voice & Tone Controls -->
+      <div class="glass-card rounded-2xl p-6 flex flex-col gap-5">
+        <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Voice &amp; Tone</h2>
+
+        <!-- Tone Presets -->
+        <div>
+          <label class="text-xs text-slate-400 block mb-2">Professional Presets</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button class="preset-btn active-preset" data-rate="-5%" data-pitch="-2Hz" data-tone="executive">Executive</button>
+            <button class="preset-btn" data-rate="0%" data-pitch="0Hz" data-tone="presenter">Presenter</button>
+            <button class="preset-btn" data-rate="-10%" data-pitch="-4Hz" data-tone="documentary">Documentary</button>
+            <button class="preset-btn" data-rate="+5%" data-pitch="+2Hz" data-tone="energetic">Energetic</button>
+          </div>
+        </div>
+
+        <!-- Voice Search & Dropdown -->
+        <div class="flex flex-col gap-2">
+          <label for="voiceSelect" class="text-xs text-slate-400">Neural Voice</label>
+          <input
+            id="voiceSearch"
+            type="text"
+            placeholder="Filter by accent (US, GB, IN) or name..."
+            class="w-full bg-slate-950/70 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+          />
+          <select id="voiceSelect" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500">
+            <option value="en-US-AndrewNeural">Loading voices...</option>
+          </select>
+        </div>
+
+        <!-- Speaking Rate -->
+        <div>
+          <div class="flex justify-between text-xs mb-1.5">
+            <span class="text-slate-400">Speaking Rate</span>
+            <span id="rateValue" class="font-mono text-indigo-400">-5%</span>
+          </div>
+          <input id="rateSlider" type="range" min="-30" max="30" value="-5" class="studio-slider w-full" />
+        </div>
+
+        <!-- Voice Pitch -->
+        <div>
+          <div class="flex justify-between text-xs mb-1.5">
+            <span class="text-slate-400">Vocal Pitch</span>
+            <span id="pitchValue" class="font-mono text-cyan-400">-2Hz</span>
+          </div>
+          <input id="pitchSlider" type="range" min="-15" max="15" value="-2" class="studio-slider w-full" />
+        </div>
+      </div>
+
+<!-- Session Takes History -->
+      <div class="glass-card rounded-2xl p-6 flex flex-col gap-3 flex-1">
+        <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Session Takes</h2>
+        <div id="takesList" class="flex flex-col gap-2 max-h-64 overflow-y-auto pr-1 pt-7">
+          <p class="text-xs text-slate-500 italic">No takes generated yet.</p>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

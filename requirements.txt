@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+edge-tts
+python-dotenv
+pydantic
+google-genai
